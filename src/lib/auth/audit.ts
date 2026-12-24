@@ -7,12 +7,15 @@ import { createAdminClient } from "@/lib/supabase/server";
 export type AuthAuditAction =
   | "auth.password_reset_requested"
   | "auth.password_reset_completed"
-  | "auth.password_changed";
+  | "auth.password_changed"
+  | "pii.view";
 
 export async function writeAuthAudit(params: {
   action: AuthAuditAction;
   user: { id: string; display_name: string | null; role: string | null };
   payload?: Record<string, unknown>;
+  resource?: { type: string; id: string };
+  riskLevel?: "low" | "normal" | "high";
 }): Promise<void> {
   const h = headers();
   const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? h.get("x-real-ip") ?? null;
@@ -22,12 +25,12 @@ export async function writeAuthAudit(params: {
     user_name: params.user.display_name,
     user_role: params.user.role,
     action: params.action,
-    resource_type: "admin_user",
-    resource_id: params.user.id,
+    resource_type: params.resource?.type ?? "admin_user",
+    resource_id: params.resource?.id ?? params.user.id,
     payload: params.payload ?? {},
     ip_address: ip,
     user_agent: h.get("user-agent"),
-    risk_level: "high",
+    risk_level: params.riskLevel ?? "high",
   });
   if (error) {
     // 監査ログの失敗で本処理は止めない

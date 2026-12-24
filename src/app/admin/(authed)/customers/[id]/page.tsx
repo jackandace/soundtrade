@@ -5,6 +5,9 @@ import { TopBar } from "@/components/admin/TopBar";
 import { Card } from "@/components/admin/Card";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { CustomerEditForm } from "./CustomerEditForm";
+import { requireAdmin } from "@/lib/admin-auth";
+import { writeAuthAudit } from "@/lib/auth/audit";
+import { canViewPii, maskEmail, maskName, maskPhone } from "@/lib/security/mask";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +29,8 @@ export default async function CustomerDetailPage({
 }: {
   params: { id: string };
 }) {
+  const admin = await requireAdmin();
+  const showPii = canViewPii(admin.role);
   const supabase = createAdminClient();
 
   const { data: customer, error } = await supabase
@@ -37,6 +42,23 @@ export default async function CustomerDetailPage({
     .maybeSingle();
 
   if (error || !customer) notFound();
+
+  // 個人情報の表示はサーバー側で決める（マスク前の値をブラウザに送らない）。
+  // 実データを表示したときは「誰がいつ見たか」を監査ログに残す。
+  if (showPii) {
+    await writeAuthAudit({
+      action: "pii.view",
+      user: admin,
+      resource: { type: "customer", id: customer.id },
+      riskLevel: "normal",
+    });
+  }
+  const pii = {
+    email: showPii ? customer.email : maskEmail(customer.email),
+    contactName: showPii ? customer.contact_name ?? "—" : maskName(customer.contact_name),
+    phone: showPii ? customer.phone ?? "—" : maskPhone(customer.phone),
+  };
+  const emailDomain = String(customer.email ?? "").split("@")[1] ?? "";
 
   const { data: inquiries } = await supabase
     .from("inquiries")
@@ -73,11 +95,11 @@ export default async function CustomerDetailPage({
             <Card title="顧客情報">
               <dl className="grid grid-cols-[110px_1fr] gap-y-3 text-admin-sm">
                 <dt className="text-admin-inkMute">メール</dt>
-                <dd className="text-admin-ink">{customer.email}</dd>
+                <dd className="text-admin-ink">{pii.email}</dd>
                 <dt className="text-admin-inkMute">担当者</dt>
-                <dd className="text-admin-ink">{customer.contact_name ?? "—"}</dd>
+                <dd className="text-admin-ink">{pii.contactName}</dd>
                 <dt className="text-admin-inkMute">電話</dt>
-                <dd className="text-admin-ink">{customer.phone ?? "—"}</dd>
+                <dd className="text-admin-ink">{pii.phone}</dd>
                 <dt className="text-admin-inkMute">依頼件数</dt>
                 <dd className="text-admin-ink">{rows.length} 件</dd>
               </dl>
@@ -143,7 +165,7 @@ export default async function CustomerDetailPage({
 
           <CustomerEditForm
             id={customer.id}
-            email={customer.email}
+            emailDomain={emailDomain}
             initialIsBlocked={customer.is_blocked === true}
             initialBlockedReason={customer.blocked_reason ?? ""}
             initialNotes={customer.notes ?? ""}

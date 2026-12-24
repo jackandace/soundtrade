@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { TopBar } from "@/components/admin/TopBar";
 import { Card } from "@/components/admin/Card";
 import { StatusBadge } from "@/components/admin/StatusBadge";
+import { maskName } from "@/lib/security/mask";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +38,7 @@ export default async function InquiriesListPage({
 
   let query = supabase
     .from("inquiries")
-    .select("id, inquiry_number, company_name, contact_name, email, status, created_at, inquiry_items(id)")
+    .select("id, inquiry_number, company_name, contact_name, status, created_at, inquiry_items(id)")
     .order("created_at", { ascending: false });
 
   if (selectedStatus === "all") {
@@ -114,7 +115,7 @@ export default async function InquiriesListPage({
                       <td className="py-3 text-admin-sm">
                         <div className="text-admin-ink">{r.company_name}</div>
                         <div className="text-admin-xs text-admin-inkMute">
-                          {r.contact_name ?? "—"}
+                          {maskName(r.contact_name)}
                         </div>
                       </td>
                       <td className="py-3 text-admin-sm text-admin-inkSub">

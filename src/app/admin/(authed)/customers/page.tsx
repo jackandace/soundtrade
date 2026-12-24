@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { TopBar } from "@/components/admin/TopBar";
 import { Card } from "@/components/admin/Card";
 import { StatusBadge } from "@/components/admin/StatusBadge";
+import { maskEmail, maskName } from "@/lib/security/mask";
 
 export const dynamic = "force-dynamic";
 
@@ -92,11 +93,11 @@ export default async function CustomersPage({
                         {r.company_name || "（会社名なし）"}
                       </Link>
                       <div className="text-admin-xs text-admin-inkMute">
-                        {r.email}
+                        {maskEmail(r.email)}
                       </div>
                     </td>
                     <td className="py-3 text-admin-sm text-admin-inkSub">
-                      {r.contact_name ?? "—"}
+                      {maskName(r.contact_name)}
                     </td>
                     <td className="py-3 text-admin-sm text-admin-inkSub">
                       {r.inquiry_count ?? 0} 件
