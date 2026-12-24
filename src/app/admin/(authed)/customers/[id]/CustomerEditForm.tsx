@@ -6,7 +6,7 @@ import { updateCustomer, blockDomain } from "./actions";
 
 type Props = {
   id: string;
-  email: string;
+  emailDomain: string;
   initialIsBlocked: boolean;
   initialBlockedReason: string;
   initialNotes: string;
@@ -14,7 +14,7 @@ type Props = {
 
 export function CustomerEditForm({
   id,
-  email,
+  emailDomain,
   initialIsBlocked,
   initialBlockedReason,
   initialNotes,
@@ -25,7 +25,7 @@ export function CustomerEditForm({
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ t: "ok" | "err"; m: string } | null>(null);
 
-  const domain = email.includes("@") ? email.split("@")[1] : "";
+  const domain = emailDomain;
   const [domMsg, setDomMsg] = useState<{ t: "ok" | "err"; m: string } | null>(null);
   const [domBusy, setDomBusy] = useState(false);
 

@@ -41,7 +41,8 @@ export async function loginAction(formData: FormData): Promise<LoginResult> {
     await supabase.auth.signOut();
     return {
       ok: false,
-      error: "このアカウントは管理画面の利用権限がありません",
+      // 「アカウントは存在するが権限が無い」ことを外部に知らせない（アカウント列挙対策）
+      error: "ログインに失敗しました。メールアドレスとパスワードを確認してください",
     };
   }
 

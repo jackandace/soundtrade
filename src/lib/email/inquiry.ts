@@ -17,7 +17,9 @@ function escape(text: string): string {
   return text
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 function itemListHtml(items: InquirySummary["items"]): string {
@@ -53,7 +55,7 @@ export async function sendInquiryConfirmation(
   </table>
   <h3 style="font-size:14px;font-weight:500;border-bottom:1px solid #E5E5E5;padding-bottom:4px;">依頼内容（${summary.items.length}商品）</h3>
   <ul style="padding-left:18px;">${itemListHtml(summary.items)}</ul>
-  ${summary.message ? `<h3 style="font-size:14px;font-weight:500;border-bottom:1px solid #E5E5E5;padding-bottom:4px;margin-top:20px;">ご要望・備考</h3><p style="white-space:pre-wrap;">${escape(summary.message)}</p>` : ""}
+  ${summary.message ? `<p style="margin-top:20px;color:#555;">ご要望・備考も承りました（内容は担当者が確認いたします）。</p>` : ""}
   <p style="margin-top:24px;font-size:12px;color:#888;">本メールは送信専用です。ご質問は本メールへのご返信、または下記連絡先までお寄せください。</p>
   <div style="margin-top:16px;border-top:1px solid #E5E5E5;padding-top:14px;font-size:12px;color:#888;line-height:1.9;">
     <div style="color:#555;font-weight:500;">楽器卸のミツエス（株式会社ミツエス）</div>
@@ -75,7 +77,7 @@ ${SITE_NAME} をご利用いただきありがとうございます。
 
 依頼内容（${summary.items.length}商品）:
 ${itemListText(summary.items)}
-${summary.message ? `\nご要望・備考:\n${summary.message}\n` : ""}
+${summary.message ? "\nご要望・備考も承りました（内容は担当者が確認いたします）。\n" : ""}
 本メールは送信専用です。ご質問は本メールへのご返信、または下記連絡先までお寄せください。
 
 --

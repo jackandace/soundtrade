@@ -17,7 +17,11 @@ export default function LoginPage() {
 function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
-  const next = params.get("next") || "/admin/dashboard";
+  // ログイン後の遷移先は管理画面内のパスだけ許可（//evil.example 等で外部へ飛ばされるのを防ぐ）
+  const rawNext = params.get("next") ?? "";
+  const next = /^\/admin(\/[A-Za-z0-9\-_/[\]%.]*)?$/.test(rawNext) && !rawNext.startsWith("//")
+    ? rawNext
+    : "/admin/dashboard";
   const justReset = params.get("reset") === "1";
 
   const [email, setEmail] = useState("");

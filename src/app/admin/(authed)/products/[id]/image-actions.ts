@@ -14,6 +14,18 @@ const ALLOWED_MIME = new Set([
   "image/avif",
 ]);
 
+// 保存ファイルの拡張子はファイル名（利用者が自由に付けられる）ではなく MIME から決める
+function extFromMime(mime: string): string {
+  const map: Record<string, string> = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+    "image/avif": "avif",
+    "image/gif": "gif",
+  };
+  return map[mime] ?? "jpg";
+}
+
 export type UploadImagesResult =
   | { ok: true; count: number }
   | { ok: false; error: string };
@@ -78,7 +90,7 @@ export async function uploadProductImages(
       };
     }
 
-    const ext = (file.name.split(".").pop() ?? "jpg").toLowerCase();
+    const ext = extFromMime(file.type);
     const path = `${product.handle}/${Date.now()}-${nextOrder}.${ext}`;
     const buf = await file.arrayBuffer();
 
@@ -195,7 +207,7 @@ export async function replaceProductImage(
     .maybeSingle();
   const handle = product?.handle ?? "unknown";
 
-  const ext = (file.name.split(".").pop() ?? "jpg").toLowerCase();
+  const ext = extFromMime(file.type);
   const newPath = `${handle}/replace-${imageId.slice(0, 8)}-${ext}.${ext}`;
   const buf = await file.arrayBuffer();
 

@@ -4,6 +4,9 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { TopBar } from "@/components/admin/TopBar";
 import { Card } from "@/components/admin/Card";
 import { InquiryEditForm } from "./InquiryEditForm";
+import { requireAdmin } from "@/lib/admin-auth";
+import { writeAuthAudit } from "@/lib/auth/audit";
+import { canViewPii, maskEmail, maskName, maskPhone } from "@/lib/security/mask";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +15,8 @@ export default async function InquiryDetailPage({
 }: {
   params: { id: string };
 }) {
+  const admin = await requireAdmin();
+  const showPii = canViewPii(admin.role);
   const supabase = createAdminClient();
   const { data: inquiry, error } = await supabase
     .from("inquiries")
@@ -24,6 +29,21 @@ export default async function InquiryDetailPage({
   if (error || !inquiry) {
     notFound();
   }
+
+  // 個人情報の表示はサーバー側で決める（マスク前の値をブラウザに送らない）
+  if (showPii) {
+    await writeAuthAudit({
+      action: "pii.view",
+      user: admin,
+      resource: { type: "inquiry", id: inquiry.id },
+      riskLevel: "normal",
+    });
+  }
+  const pii = {
+    email: showPii ? inquiry.email : maskEmail(inquiry.email),
+    contactName: showPii ? inquiry.contact_name ?? "—" : maskName(inquiry.contact_name),
+    phone: showPii ? inquiry.phone ?? "—" : maskPhone(inquiry.phone),
+  };
 
   const { data: items } = await supabase
     .from("inquiry_items")
@@ -58,18 +78,22 @@ export default async function InquiryDetailPage({
                 <Dt>会社名 / 屋号</Dt>
                 <Dd>{inquiry.company_name}</Dd>
                 <Dt>ご担当者</Dt>
-                <Dd>{inquiry.contact_name ?? "—"}</Dd>
+                <Dd>{pii.contactName}</Dd>
                 <Dt>メールアドレス</Dt>
                 <Dd>
-                  <a
-                    href={`mailto:${inquiry.email}`}
-                    className="text-admin-info underline-offset-2 hover:underline"
-                  >
-                    {inquiry.email}
-                  </a>
+                  {showPii ? (
+                    <a
+                      href={`mailto:${pii.email}`}
+                      className="text-admin-info underline-offset-2 hover:underline"
+                    >
+                      {pii.email}
+                    </a>
+                  ) : (
+                    pii.email
+                  )}
                 </Dd>
                 <Dt>電話番号</Dt>
-                <Dd>{inquiry.phone ?? "—"}</Dd>
+                <Dd>{pii.phone}</Dd>
                 <Dt>希望納期</Dt>
                 <Dd>{inquiry.desired_delivery ?? "—"}</Dd>
                 <Dt>受付日時</Dt>
